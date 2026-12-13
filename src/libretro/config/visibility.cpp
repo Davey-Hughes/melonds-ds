@@ -160,9 +160,19 @@ bool MelonDsDs::CoreOptionVisibility::Update() noexcept {
         anyVerticalLayouts |= !parsedLayout || LayoutSupportsScreenGap(*parsedLayout);
         anySecondaryScaleLayouts |= !parsedLayout || LayoutSupportsSecondaryScreenScale(*parsedLayout);
     }
-    ShowHybridOptions = anyHybridLayouts;
-    ShowVerticalLayoutOptions = anyVerticalLayouts;
-    ShowSecondaryScaleOptions = anySecondaryScaleLayouts;
+
+    // The frontend always arranges the screens itself when it honours screen info,
+    // in its stereo modes, or on a headset, where options shaping this core's own layouts do nothing.
+    // In a 2D frontend without screen info they decide whether it arranges the screens at all, so they stay.
+    optional<bool> frontendLayout = ParseFrontendLayout(get_variable(screen::FRONTEND_LAYOUT));
+    unsigned viewsStatus = retro::get_video_views_status().value_or(0);
+    bool frontendArrangesScreens = frontendLayout && *frontendLayout
+        && (viewsStatus & RETRO_VIDEO_VIEWS_STATUS_PRESENTS)
+        && (viewsStatus & (RETRO_VIDEO_VIEWS_STATUS_STEREO | RETRO_VIDEO_VIEWS_STATUS_SCREENS));
+
+    ShowHybridOptions = anyHybridLayouts && !frontendArrangesScreens;
+    ShowVerticalLayoutOptions = anyVerticalLayouts && !frontendArrangesScreens;
+    ShowSecondaryScaleOptions = anySecondaryScaleLayouts && !frontendArrangesScreens;
 
     if (!VisibilityInitialized || ShowHybridOptions != oldShowHybridOptions) {
         set_option_visible(screen::HYBRID_SMALL_SCREEN, ShowHybridOptions);

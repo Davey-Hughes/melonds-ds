@@ -498,6 +498,9 @@ void MelonDsDs::CoreState::UpdateVideoViewsStatus() noexcept {
 
     _viewsStatus = status;
     _screenLayout.SetViewsStatus(status);
+
+    // The frontend's stereo modes and screen info take over some of the screen options
+    _optionVisibility.Update();
 }
 
 void MelonDsDs::CoreState::SendVideoViews() noexcept {
